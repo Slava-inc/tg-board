@@ -1,0 +1,162 @@
+  /api/v1/moderation/queue:
+    get:
+      tags: [moderation]
+      operationId: listModerationQueue
+      summary: Очередь на проверку
+      description: |
+        Полуавтоматическая модерация (N4). Доступ только модератору: `initData`
+        пользователя из списка `MODERATORS` (переменная окружения, не БД).
+        Новое объявление (`pending`) попадает сюда автоматически и ждёт решения —
+        в публичную ленту оно не попадает до одобрения.
+      security:
+        - telegramInitData: []
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: страница очереди (старые сверху — чтобы никто не «завис»)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ListingPage' }
+              examples:
+                oneFresh:
+                  summary: одно объявление на проверке
+                  value:
+                    items:
+                      - id: 01J8Z9K3Q7X2M4T6R8V0B1N5C3
+                        title: Смартфон Samsung A54 128 ГБ
+                        price: 2500000
+                        priceNegotiable: false
+                        currency: UZS
+                        condition: used
+                        category: { id: 2, slug: phones, name: Телефоны, parentId: 1 }
+                        city: { id: 1, slug: tashkent, name: Ташкент }
+                        cover: { mediaId: 01J8Z9K3P0PHOTO0000000001, url: 'https://cdn.example/l/01J8Z9K3/1-640.webp', width: 640, height: 480, bytes: 41984 }
+                        photoCount: 1
+                        status: pending
+                        seller: { displayName: Анна }
+                        createdAt: '2026-10-23T09:12:44Z'
+                        updatedAt: '2026-10-23T09:12:44Z'
+                        url: 'https://example.com/listing/01J8Z9K3Q7X2M4T6R8V0B1N5C3'
+                    nextCursor: null
+                    hasMore: false
+                    changedSince: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/moderation/listings/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ListingId'
+    post:
+      tags: [moderation]
+      operationId: moderateListing
+      summary: Решение по объявлению
+      description: |
+        `approve` → `active`, публикуется `listing.created` в общей ленте — именно этот
+        момент клиенты видят как «объявление появилось».
+        `reject` → `rejected`, причина обязательна и показывается автору (`E6-1`).
+      security:
+        - telegramInitData: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModerationDecision' }
+            examples:
+              approve:
+                value: { action: approve }
+              reject:
+                value: { action: reject, reason: Фото не соответствует описанию }
+      responses:
+        '200':
+          description: новое состояние объявления
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Listing' }
+              examples:
+                approved:
+                  $ref: '#/components/examples/ListingActive'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: объявление уже проверено другим модератором
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /api/v1/moderation/reports:
+    post:
+      tags: [moderation]
+      operationId: reportListing
+      summary: Пожаловаться на объявление
+      description: |
+        Кнопка «Пожаловаться» (`E2-6`). Доступна всем, но не чаще 1 раза на объявление
+        с одного пользователя. Жалоба ставит объявление в начало очереди.
+
+        `reason` — перечень схемы данных: `spam`, `fraud`, `forbidden`,
+        `wrong_category`, `other` (клиент без выбора причины отправляет `other`).
+      security:
+        - telegramInitData: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Report' }
+      responses:
+        '204':
+          description: жалоба принята
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: по этому объявлению уже есть жалоба от этого пользователя
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/health:
+    get:
+      tags: [system]
+      operationId: health
+      summary: Проверка живости
+      description: |
+        Используется деплоем (`b8`), проверкой CDN сайта (S8) и мониторингом.
+        Без авторизации, без версий и секретов.
+      responses:
+        '200':
+          description: сервис жив
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, uptimeSeconds]
+                properties:
+                  status: { type: string, const: ok }
+                  uptimeSeconds: { type: integer, minimum: 0 }
+              examples:
+                ok:
+                  value: { status: ok, uptimeSeconds: 86412 }
+        '503':
+          description: база недоступна
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: degraded }

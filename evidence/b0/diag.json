@@ -1,0 +1,332 @@
+{
+  "ok": true,
+  "command": "diag",
+  "elapsedMs": 11702,
+  "rea": {
+    "path": "/root/.npm/_npx/a1722018f28f9df2/node_modules/rea-agents/scripts/rea.mjs",
+    "version": "6.7.0",
+    "source": "npx-cache"
+  },
+  "doctor": {
+    "healthy": false,
+    "environment_healthy": false,
+    "scope": {
+      "mode": "audit-wide",
+      "clients": [],
+      "providers": [],
+      "skill": false,
+      "target": null
+    },
+    "scope_checks": [
+      {
+        "name": "node",
+        "ok": true,
+        "classification": "healthy",
+        "detail": "22.22.2",
+        "details": {
+          "runtime": "node",
+          "version": "22.22.2"
+        }
+      },
+      {
+        "name": "host",
+        "ok": true,
+        "classification": "healthy",
+        "detail": "ubuntu 24.04"
+      },
+      {
+        "name": "hopper",
+        "ok": false,
+        "classification": "missing_analysis_engine",
+        "remediation": "Run rea setup to install Hopper, or set HOPPER_LAUNCHER_PATH."
+      },
+      {
+        "name": "ghidra",
+        "ok": false,
+        "classification": "missing_analysis_engine",
+        "detail": "GHIDRA_INSTALL_DIR is not set",
+        "remediation": "Set GHIDRA_INSTALL_DIR to an extracted Ghidra 12.1.x release directory."
+      },
+      {
+        "name": "ida-registration",
+        "ok": false,
+        "classification": "missing_analysis_engine",
+        "detail": "IDA MCP registration is not configured.",
+        "remediation": "Set REA_IDA_MCP_CONFIG to your upstream IDA MCP registration JSON; see docs/ida-provider.md."
+      },
+      {
+        "name": "jadx",
+        "ok": false,
+        "classification": "missing_analysis_engine",
+        "detail": "Set REA_JADX_MCP_JAR to the absolute path of a caller-supplied jadx-headless-mcp 0.7.1 JAR. REA does not download or install it.",
+        "remediation": "Set REA_JADX_MCP_JAR to the absolute path of a caller-supplied jadx-headless-mcp 0.7.1 JAR. REA does not download or install it."
+      },
+      {
+        "name": "kuna-installation",
+        "ok": false,
+        "classification": "missing_analysis_engine",
+        "detail": "Set REA_KUNA_COMMAND to the absolute path of a caller-supplied kuna executable (verified with 1.833). REA does not download, install or update Kuna.",
+        "remediation": "Set REA_KUNA_COMMAND to the absolute path of a caller-supplied kuna executable (verified with 1.833). REA does not download, install or update Kuna.",
+        "details": {
+          "configured": false
+        }
+      },
+      {
+        "name": "skill:identity",
+        "ok": false,
+        "classification": "config_drift",
+        "detail": "Installed REA skill identity is missing.",
+        "remediation": "Run rea setup to update the installed REA skill."
+      },
+      {
+        "name": "registration:claude_code",
+        "ok": false,
+        "classification": "config_drift",
+        "detail": "/root/.claude.json",
+        "remediation": "Run rea setup to refresh this registration, then restart the client."
+      },
+      {
+        "name": "registration:copilot_cli",
+        "ok": false,
+        "classification": "config_drift",
+        "detail": "/root/.copilot/mcp-config.json",
+        "remediation": "Run rea setup to refresh this registration, then restart the client."
+      },
+      {
+        "name": "registration:vscode",
+        "ok": false,
+        "classification": "config_drift",
+        "detail": "/root/.config/Code/User/mcp.json",
+        "remediation": "Run rea setup to refresh this registration, then restart the client."
+      }
+    ],
+    "informational_checks": [],
+    "providerInspections": [
+      {
+        "id": "ghidra",
+        "configured": false,
+        "available": false,
+        "providerVersion": null,
+        "registrationEnvironment": {},
+        "checks": [
+          {
+            "name": "configuration",
+            "ok": false,
+            "code": "not_configured",
+            "detail": "GHIDRA_INSTALL_DIR is not set",
+            "remediation": "Set GHIDRA_INSTALL_DIR to an extracted Ghidra 12.1.x release directory.",
+            "classification": "missing_analysis_engine"
+          }
+        ]
+      },
+      {
+        "id": "ida",
+        "configured": false,
+        "available": false,
+        "providerVersion": null,
+        "registrationEnvironment": {},
+        "checks": [
+          {
+            "name": "registration",
+            "ok": false,
+            "code": "not_configured",
+            "detail": "IDA MCP registration is not configured.",
+            "remediation": "Set REA_IDA_MCP_CONFIG to your upstream IDA MCP registration JSON; see docs/ida-provider.md.",
+            "classification": "missing_analysis_engine"
+          }
+        ]
+      },
+      {
+        "id": "jadx",
+        "configured": false,
+        "available": false,
+        "providerVersion": null,
+        "registrationEnvironment": {},
+        "checks": [
+          {
+            "name": "configuration",
+            "ok": false,
+            "code": "not_configured",
+            "detail": "Set REA_JADX_MCP_JAR to the absolute path of a caller-supplied jadx-headless-mcp 0.7.1 JAR. REA does not download or install it.",
+            "remediation": "Set REA_JADX_MCP_JAR to the absolute path of a caller-supplied jadx-headless-mcp 0.7.1 JAR. REA does not download or install it.",
+            "classification": "missing_analysis_engine"
+          }
+        ]
+      },
+      {
+        "id": "kuna",
+        "configured": false,
+        "available": false,
+        "providerVersion": null,
+        "registrationEnvironment": {},
+        "checks": [
+          {
+            "name": "installation",
+            "ok": false,
+            "code": "not_configured",
+            "detail": "Set REA_KUNA_COMMAND to the absolute path of a caller-supplied kuna executable (verified with 1.833). REA does not download, install or update Kuna.",
+            "remediation": "Set REA_KUNA_COMMAND to the absolute path of a caller-supplied kuna executable (verified with 1.833). REA does not download, install or update Kuna.",
+            "classification": "missing_analysis_engine",
+            "details": {
+              "configured": false
+            }
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "name": "node",
+        "ok": true,
+        "classification": "healthy",
+        "detail": "22.22.2",
+        "details": {
+          "runtime": "node",
+          "version": "22.22.2"
+        }
+      },
+      {
+        "name": "host",
+        "ok": true,
+        "classification": "healthy",
+        "detail": "ubuntu 24.04"
+      },
+      {
+        "name": "hopper",
+        "ok": false,
+        "classification": "missing_analysis_engine",
+        "remediation": "Run rea setup to install Hopper, or set HOPPER_LAUNCHER_PATH."
+      },
+      {
+        "name": "ghidra",
+        "ok": false,
+        "classification": "missing_analysis_engine",
+        "detail": "GHIDRA_INSTALL_DIR is not set",
+        "remediation": "Set GHIDRA_INSTALL_DIR to an extracted Ghidra 12.1.x release directory."
+      },
+      {
+        "name": "ida-registration",
+        "ok": false,
+        "classification": "missing_analysis_engine",
+        "detail": "IDA MCP registration is not configured.",
+        "remediation": "Set REA_IDA_MCP_CONFIG to your upstream IDA MCP registration JSON; see docs/ida-provider.md."
+      },
+      {
+        "name": "jadx",
+        "ok": false,
+        "classification": "missing_analysis_engine",
+        "detail": "Set REA_JADX_MCP_JAR to the absolute path of a caller-supplied jadx-headless-mcp 0.7.1 JAR. REA does not download or install it.",
+        "remediation": "Set REA_JADX_MCP_JAR to the absolute path of a caller-supplied jadx-headless-mcp 0.7.1 JAR. REA does not download or install it."
+      },
+      {
+        "name": "kuna-installation",
+        "ok": false,
+        "classification": "missing_analysis_engine",
+        "detail": "Set REA_KUNA_COMMAND to the absolute path of a caller-supplied kuna executable (verified with 1.833). REA does not download, install or update Kuna.",
+        "remediation": "Set REA_KUNA_COMMAND to the absolute path of a caller-supplied kuna executable (verified with 1.833). REA does not download, install or update Kuna.",
+        "details": {
+          "configured": false
+        }
+      },
+      {
+        "name": "skill:identity",
+        "ok": false,
+        "classification": "config_drift",
+        "detail": "Installed REA skill identity is missing.",
+        "remediation": "Run rea setup to update the installed REA skill."
+      },
+      {
+        "name": "registration:claude_code",
+        "ok": false,
+        "classification": "config_drift",
+        "detail": "/root/.claude.json",
+        "remediation": "Run rea setup to refresh this registration, then restart the client."
+      },
+      {
+        "name": "registration:copilot_cli",
+        "ok": false,
+        "classification": "config_drift",
+        "detail": "/root/.copilot/mcp-config.json",
+        "remediation": "Run rea setup to refresh this registration, then restart the client."
+      },
+      {
+        "name": "registration:vscode",
+        "ok": false,
+        "classification": "config_drift",
+        "detail": "/root/.config/Code/User/mcp.json",
+        "remediation": "Run rea setup to refresh this registration, then restart the client."
+      }
+    ],
+    "identity": {
+      "cli_package_version": "6.7.0",
+      "expected_skill_version": "42",
+      "sdk": {
+        "server": "2.3.1",
+        "client_test": "2.3.1",
+        "core": "2.3.1"
+      },
+      "catalog": {
+        "counts": {
+          "cli_commands": 153,
+          "mcp_tools": 207,
+          "mcp_prompts": 6
+        },
+        "digests": {
+          "tools_sha256": "af39310c9591bb981893ec0d2188b1bcf6e9cc8ba3ac513d5bbefc8ddcb85639",
+          "prompts_sha256": "7152916ab48bd2a9677a5ad9cdbde0a51dc53c113934952ad096e93f5f18aa7e",
+          "combined_sha256": "96d8f6e6ea1b1ba13557216624a3461c738729d53c79b4b0100d1f3a3a32441c"
+        }
+      },
+      "live_server": {
+        "state": "unknown",
+        "remediation": "Call binary_session in the active client to inspect the running server identity."
+      },
+      "installations": {
+        "paths": [],
+        "state": "unknown"
+      },
+      "skill": {
+        "installed_version": null,
+        "installed_tool_count": null,
+        "state": "missing",
+        "remediation": "Run rea setup to update the installed REA skill."
+      },
+      "registrations": [
+        {
+          "client": "claude_code",
+          "config_path": "/root/.claude.json",
+          "command": [],
+          "state": "missing",
+          "remediation": "Run rea setup to refresh this registration, then restart the client."
+        },
+        {
+          "client": "copilot_cli",
+          "config_path": "/root/.copilot/mcp-config.json",
+          "command": [],
+          "state": "missing",
+          "remediation": "Run rea setup to refresh this registration, then restart the client."
+        },
+        {
+          "client": "vscode",
+          "config_path": "/root/.config/Code/User/mcp.json",
+          "command": [],
+          "state": "missing",
+          "remediation": "Run rea setup to refresh this registration, then restart the client."
+        }
+      ]
+    }
+  },
+  "mcp": {
+    "doctor": "healthy: true\nadapter: production-stdio\nserver:\n  name: rea\n  version: 6.7.0\n  protocol_version: 2025-11-25\ninventory:\n  tools:\n    expected: 207\n    observed: 207\n    missing: []\n    unexpected: []\n    duplicates: []\n  prompts:\n    expected: 6\n    observed: 6\n    missing: []\n    unexpected: []\n    duplicates: []\nidentity:\n  expected_package_version: 6.7.0\n  observed_package_version: 6.7.0\n  expected_catalog_digest: 96d8f6e6ea1b1ba13557216624a3461c738729d53c79b4b0100d1f3a3a32441c\n  observed_catalog_digest: 96d8f6e6ea1b1ba13557216624a3461c738729d53c79b4b0100d1f3a3a32441c\nrequest_flow:\n  tool: binary_session\n  ok: true\nchecks[5]{name,ok,detail}:\n  initialize,true,rea@6.7.0; protocol=2025-11-25\n  \"inventory:tools\",true,expected=207 observed=207 missing=none unexpected=none duplicates=none\n  \"inventory:prompts\",true,expected=6 observed=6 missing=none unexpected=none duplicates=none\n  server-identity,true,package=6.7.0; catalog=96d8f6e6ea1b1ba13557216624a3461c738729d53c79b4b0100d1f3a3a32441c\n  request-flow,true,binary_session target-free request\ndiagnostics:\n  stderr: \"\"\n  stderr_bytes: 0\n  stderr_truncated: false\n",
+    "error": null
+  },
+  "toolset": {
+    "total": 207,
+    "missing": [],
+    "hasAddTool": false
+  },
+  "flags": {
+    "sourceMaps": false,
+    "integrityPolicy": false
+  }
+}

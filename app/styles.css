@@ -1,0 +1,340 @@
+/* Стили TMA. Тема Telegram приходит через `--tg-theme-*`; фолбэки — светлая
+   тема, чтобы приложение не было белым на белом вне Telegram (веб-клиент). */
+:root {
+  --bg: var(--tg-theme-bg-color, #fff);
+  --bg2: var(--tg-theme-secondary-bg-color, #f4f4f5);
+  --text: var(--tg-theme-text-color, #111);
+  --hint: var(--tg-theme-hint-color, #707579);
+  --link: var(--tg-theme-link-color, #2481cc);
+  --btn: var(--tg-theme-button-color, #2481cc);
+  --btn-text: var(--tg-theme-button-text-color, #fff);
+  --danger: #d9534f;
+  --radius: 12px;
+  --tabbar-h: 56px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  background: var(--bg2);
+  color: var(--text);
+  font: 15px/1.45 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+}
+
+body { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); }
+
+/* ── экраны ───────────────────────────────────────────────────────────── */
+.screen { min-height: 100vh; }
+.screen[hidden] { display: none; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px; background: var(--bg);
+  border-bottom: 1px solid rgba(0, 0, 0, .06);
+}
+.topbar__title { flex: 1; margin: 0; font-size: 17px; font-weight: 600; }
+.topbar--detail .topbar__title { font-size: 15px; font-weight: 500; }
+
+.iconbtn {
+  border: 0; background: transparent; color: var(--link);
+  font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px;
+  cursor: pointer; position: relative;
+}
+.iconbtn__dot {
+  position: absolute; top: 4px; right: 2px;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--danger);
+}
+
+/* ── E1 лента ─────────────────────────────────────────────────────────── */
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; }
+.chip {
+  flex: 0 0 auto; border: 0; border-radius: 999px; padding: 5px 10px;
+  background: var(--bg); color: var(--link); font: inherit; font-size: 13px; cursor: pointer;
+}
+.chip--action { color: var(--danger); }
+
+.feed { display: grid; gap: 10px; padding: 10px 12px; }
+@media (min-width: 620px) { .feed { grid-template-columns: 1fr 1fr; } }
+
+.card {
+  display: block; width: 100%; text-align: left; padding: 0;
+  border: 0; border-radius: var(--radius); overflow: hidden;
+  background: var(--bg); color: inherit; font: inherit;
+  cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, .07);
+}
+.card__photo {
+  display: block; width: 100%; aspect-ratio: 4 / 3;
+  object-fit: cover; background: var(--bg2);
+}
+.card__photo--empty { display: grid; place-items: center; color: var(--hint); font-size: 13px; }
+.card__body { padding: 10px 12px 12px; }
+.card__title {
+  margin: 0 0 6px; font-size: 15px; font-weight: 500;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.card__price { font-size: 16px; font-weight: 600; }
+.card__meta { margin-top: 4px; font-size: 13px; color: var(--hint); }
+
+/* S2 скелетоны */
+.card--skeleton { padding: 0 0 12px; background: var(--bg); }
+.sk { background: linear-gradient(90deg, var(--bg2) 25%, rgba(0,0,0,.05) 37%, var(--bg2) 63%);
+      background-size: 400% 100%; animation: shimmer 1.2s ease-in-out infinite; }
+.sk-photo { aspect-ratio: 4 / 3; }
+.sk-line { height: 12px; margin: 10px 12px 0; border-radius: 6px; }
+.sk-line--w70 { width: 70%; }
+.sk-line--w40 { width: 40%; }
+@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+/* ── баннеры и пустые состояния ───────────────────────────────────────── */
+.banner {
+  margin: 8px 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px;
+  display: flex; gap: 10px; align-items: center; justify-content: space-between;
+}
+.banner[hidden] { display: none; }
+.banner--error { background: #fdecea; color: #8a2a26; }
+.banner--offline { background: #fff4d6; color: #7a5a00; }
+.linkbtn { border: 0; background: transparent; color: inherit; font: inherit;
+           font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+.empty { padding: 48px 24px; text-align: center; }
+.empty[hidden] { display: none; }
+.empty__title { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+.empty__text { margin: 0 0 18px; color: var(--hint); }
+
+.newpill {
+  position: sticky; top: 52px; z-index: 9; display: block; margin: 0 auto;
+  border: 0; border-radius: 999px; padding: 8px 16px;
+  background: var(--btn); color: var(--btn-text); font: inherit; font-size: 13px;
+  cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+.newpill[hidden] { display: none; }
+
+.feed__more { padding: 4px 12px 24px; }
+.feed__more[hidden] { display: none; }
+
+/* ── кнопки и поля ────────────────────────────────────────────────────── */
+.btn {
+  display: block; width: 100%; border: 0; border-radius: 10px;
+  padding: 12px 16px; font: inherit; font-weight: 600; cursor: pointer;
+}
+.btn--primary { background: var(--btn); color: var(--btn-text); }
+.btn--ghost { background: transparent; color: var(--link); }
+.btn:disabled { opacity: .5; cursor: default; }
+
+.field { display: block; margin-bottom: 14px; }
+.field__label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--hint); }
+.field__input {
+  width: 100%; padding: 11px 12px; border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, .12); background: var(--bg); color: var(--text);
+  font: inherit;
+}
+.field__input--area { resize: vertical; }
+.field__hint { display: block; margin-top: 5px; font-size: 12px; color: var(--hint); }
+.field__hint--error { color: var(--danger); }
+.field__row { display: flex; gap: 10px; }
+.field__row .field { flex: 1; }
+.check, .radio { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; font-size: 14px; }
+
+/* Скрытый, но доступный: `display:none` у input[type=file] ломает подпись и
+   фокус с клавиатуры, поэтому прячем визуально, а не из разметки. */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Кнопка выбора фото вместо нативного «Выберите файл»: в Telegram WebView
+   последний выглядит строкой мелкого текста и не читается как действие. */
+.photo-pick {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 14px 12px; border-radius: 12px; cursor: pointer;
+  border: 1.5px dashed var(--link); color: var(--link);
+  font-size: 15px; font-weight: 600; background: transparent;
+}
+.photo-pick:active { opacity: .7; }
+/* Иконка — псевдоэлемент: иначе перенос строки в разметке даёт лишний пробел
+   между «＋» и текстом. */
+.photo-pick::before { content: '＋'; font-size: 18px; line-height: 1; }
+/* Шаг 1 — `fieldset` без собственного `display`, поэтому `hidden` у него
+   перебивался правилом «блочный по умолчанию»: на шаге 2 первый шаг оставался
+   видимым. Явный `display:none` возвращает атрибуту его смысл. */
+.form__step[hidden] { display: none; }
+/* Фокус на скрытом input переносим на видимую подпись — иначе клавиатура
+   «уходит в никуда». */
+.visually-hidden:focus-visible + .photo-pick { outline: 2px solid var(--link); outline-offset: 2px; }
+.photo-pick--disabled { opacity: .5; cursor: default; }
+
+/* ── E2 карточка ──────────────────────────────────────────────────────── */
+.gallery { position: relative; background: #000; }
+.gallery__img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
+.gallery__nav {
+  position: absolute; top: 0; bottom: 0; width: 40%;
+  border: 0; background: transparent; cursor: pointer;
+}
+.gallery__nav--prev { left: 0; }
+.gallery__nav--next { right: 0; }
+.gallery__counter {
+  position: absolute; bottom: 10px; right: 12px;
+  padding: 3px 9px; border-radius: 999px;
+  background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px;
+}
+
+.detail { padding: 12px; }
+.detail__title { margin: 0 0 8px; font-size: 19px; font-weight: 600; }
+.detail__price { font-size: 22px; font-weight: 700; }
+.detail__attrs { margin: 12px 0; display: grid; gap: 6px; font-size: 14px; }
+.detail__attr { display: flex; justify-content: space-between; gap: 12px; }
+.detail__attr span:first-child { color: var(--hint); }
+.detail__desc { white-space: pre-wrap; margin: 12px 0; font-size: 15px; }
+.detail__section { margin: 16px 0; padding-top: 14px; border-top: 1px solid rgba(0, 0, 0, .07); }
+.detail__seller { display: flex; gap: 10px; align-items: center; }
+.detail__avatar {
+  width: 40px; height: 40px; border-radius: 50%; flex: 0 0 auto;
+  background: var(--bg2); display: grid; place-items: center; font-weight: 600;
+}
+.detail__actions { display: grid; gap: 8px; margin-top: 16px; }
+.badge {
+  display: inline-block; padding: 3px 9px; border-radius: 999px;
+  font-size: 12px; background: var(--bg2); color: var(--hint);
+}
+.badge--pending { background: #fff4d6; color: #7a5a00; }
+.badge--rejected { background: #fdecea; color: #8a2a26; }
+.badge--archived { background: #eceff1; color: #546e7a; }
+
+/* ── E4 подача ────────────────────────────────────────────────────────── */
+.steps { display: flex; gap: 6px; justify-content: center; padding: 10px 0 0; }
+.steps__dot { width: 26px; height: 3px; border-radius: 2px; background: rgba(0, 0, 0, .12); }
+.steps__dot.is-active { background: var(--btn); }
+.stepnum { font-size: 13px; color: var(--hint); }
+
+.form { padding: 14px 12px 90px; }
+.form__step { border: 0; padding: 0; margin: 0; }
+.form__step[hidden] { display: none; }
+.form__note { font-size: 13px; color: var(--hint); }
+.form__actions {
+  position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+  display: flex; gap: 10px; padding: 10px 12px;
+  background: var(--bg); border-top: 1px solid rgba(0, 0, 0, .07); z-index: 12;
+}
+
+.thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.thumb { position: relative; width: 76px; height: 76px; border-radius: 8px; overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb__del {
+  position: absolute; top: 2px; right: 2px; width: 20px; height: 20px;
+  border: 0; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff;
+  font-size: 12px; line-height: 1; cursor: pointer;
+}
+
+.cat-list { display: flex; flex-direction: column; gap: 4px; }
+.cat-group { border-radius: 10px; background: var(--bg2); overflow: hidden; }
+.cat-parent {
+  display: flex; justify-content: space-between; align-items: center; width: 100%;
+  border: 0; background: transparent; color: inherit; font: inherit; font-weight: 500;
+  padding: 10px 12px; cursor: pointer; text-align: left;
+}
+.cat-children { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
+.cat-children[hidden] { display: none; }
+.cat-child {
+  border: 0; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px;
+  background: var(--bg); color: var(--text); cursor: pointer;
+}
+.cat-child.is-active, .cat-parent.is-active { background: var(--btn); color: var(--btn-text); }
+
+.preview {
+  margin-top: 8px; padding: 12px; border-radius: 10px;
+  background: var(--bg2); font-size: 14px;
+}
+.preview__row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.preview__row span:first-child { color: var(--hint); }
+
+/* ── E5 успех ─────────────────────────────────────────────────────────── */
+.success { padding: 64px 24px; text-align: center; display: grid; gap: 10px; }
+.success__mark {
+  width: 64px; height: 64px; margin: 0 auto 8px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 30px;
+  background: #e7f6ec; color: #1e7c3a;
+}
+.success__title { margin: 0; font-size: 20px; }
+.success__text { margin: 0 0 12px; color: var(--hint); }
+
+/* ── E6 / E8 ──────────────────────────────────────────────────────────── */
+.mine-item { display: flex; gap: 10px; align-items: center; padding: 10px; }
+.mine-item__photo {
+  width: 64px; height: 64px; border-radius: 8px; object-fit: cover;
+  flex: 0 0 auto; background: var(--bg2);
+}
+.mine-item__main { flex: 1; min-width: 0; }
+.mine-item__title {
+  margin: 0 0 3px; font-size: 14px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mine-item__meta { font-size: 12px; color: var(--hint); }
+/* E6-1: причина отказа и действия над своим объявлением. */
+.mine-item__reason { margin-top: 4px; font-size: 12px; color: var(--danger); }
+.mine-item__actions {
+  display: flex; gap: 8px; padding: 0 10px 10px;
+  border-top: 1px solid rgba(0, 0, 0, .06); padding-top: 8px;
+}
+.mine-item__actions .btn { flex: 1; font-size: 13px; padding: 8px 6px; }
+
+/* ── N4: очередь проверки ─────────────────────────────────────────────── */
+.queue-item { padding: 10px 12px; cursor: default; }
+.queue-item__head { display: flex; gap: 10px; align-items: flex-start; }
+.queue-item__photo {
+  width: 72px; height: 72px; border-radius: 8px; object-fit: cover;
+  flex: 0 0 auto; background: var(--bg2);
+}
+.queue-item__title { margin: 0 0 3px; font-size: 15px; font-weight: 500; }
+.queue-item__desc {
+  margin: 8px 0 4px; font-size: 14px; white-space: pre-wrap;
+  display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden;
+}
+.queue-item__actions { display: flex; gap: 8px; margin-top: 10px; }
+.queue-item__actions .btn { flex: 1; }
+.feed__more[hidden] { display: none; }
+/* Фото ещё грузится на сервер (E4-S4) — предупреждаем, а не блокируем тап. */
+.thumb--loading { opacity: .55; }
+
+.profile { padding: 16px 12px; }
+.profile__head { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; }
+.profile__avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--bg2); }
+.profile__name { font-size: 17px; font-weight: 600; }
+.profile__row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 13px 2px; border-bottom: 1px solid rgba(0, 0, 0, .07); font-size: 15px;
+}
+.profile__row button { border: 0; background: transparent; color: var(--link); font: inherit; cursor: pointer; }
+
+/* ── шторка фильтров ──────────────────────────────────────────────────── */
+.sheet { position: fixed; inset: 0; z-index: 30; }
+.sheet[hidden] { display: none; }
+.sheet__backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .45); }
+.sheet__panel {
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow-y: auto;
+  background: var(--bg); border-radius: 16px 16px 0 0; padding: 16px 14px 24px;
+}
+.sheet__head { display: flex; align-items: center; margin-bottom: 12px; }
+.sheet__title { flex: 1; margin: 0; font-size: 17px; }
+.sheet__actions { display: flex; gap: 10px; margin-top: 8px; }
+
+/* ── таббар, тост ─────────────────────────────────────────────────────── */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--bg); border-top: 1px solid rgba(0, 0, 0, .07);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.tab {
+  border: 0; background: transparent; color: var(--hint); font: inherit;
+  font-size: 12px; padding: 9px 4px 10px; cursor: pointer;
+}
+.tab.is-active { color: var(--link); font-weight: 600; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + 24px); transform: translateX(-50%);
+  z-index: 40; padding: 10px 16px; border-radius: 999px; font-size: 14px;
+  background: rgba(0, 0, 0, .82); color: #fff; max-width: 84vw; text-align: center;
+}
+.toast[hidden] { display: none; }

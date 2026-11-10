@@ -1,0 +1,583 @@
+  /api/v1/listings:
+    get:
+      tags: [listings]
+      operationId: listListings
+      summary: Лента объявлений
+      description: |
+        Публичный список (UX-SPEC `E1`, `E1-B2`) с курсорной пагинацией и фильтрами из URL
+        (`E7-1`..`E7-4`). Элементы — карточка ленты (`ListingCard`): без `description` и
+        `photos`, детали приходят в `GET /listings/{id}`, чтобы лента не тянула лишнее.
+        С `since` используется как откат realtime (`R-3`): возвращает только объявления,
+        изменённые позже указанного момента, чтобы клиент мог дописать ленту без SSE.
+      parameters:
+        - $ref: '#/components/parameters/CategorySlug'
+        - $ref: '#/components/parameters/CitySlug'
+        - $ref: '#/components/parameters/PriceMin'
+        - $ref: '#/components/parameters/PriceMax'
+        - $ref: '#/components/parameters/Condition'
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Since'
+      responses:
+        '200':
+          description: страница ленты
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ListingPage' }
+              examples:
+                page:
+                  summary: две карточки
+                  value:
+                    items:
+                      - id: 01J8Z9K3Q7X2M4T6R8V0B1N5C3
+                        title: Смартфон Samsung A54 128 ГБ
+                        price: 2500000
+                        currency: UZS
+                        priceNegotiable: false
+                        condition: used
+                        category: { id: 1, slug: electronics, name: Электроника, parentId: null }
+                        city: { id: 1, slug: tashkent, name: Ташкент }
+                        cover:
+                          url: https://cdn.example/l/01J8Z9K3/1-640.webp
+                          width: 640
+                          height: 480
+                        photoCount: 3
+                        status: active
+                        seller: { displayName: Анна }
+                        createdAt: "2026-10-23T09:12:44Z"
+                        updatedAt: "2026-10-23T09:12:44Z"
+                        url: https://example/listing/01J8Z9K3Q7X2M4T6R8V0B1N5C3
+                    nextCursor: eyJjcmVhdGVkQXQiOiIyMDI2LTEwLTIzVDA5OjEyOjQ0WiIsImlkIjoiMDFKOFo5SzMifQ
+                    hasMore: true
+                    changedSince: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [listings]
+      operationId: createListing
+      summary: Создать объявление
+      description: |
+        Подача (UX-SPEC `E4`, шаг 3 «Опубликовать»). Требует `initData`.
+
+        Обязателен ключ идемпотентности — повтор после сетевой ошибки не должен создавать
+        дубль (`E4-S3`). Лимит активных объявлений — 5 на пользователя (`E4-S5`) → `409`.
+
+        Ответ — сразу `pending`: объявление уходит в полуавтоматическую проверку (N4),
+        в публичной ленте появляется после одобрения (`POST /listings/{id}/approve`).
+      security:
+        - telegramInitData: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ListingCreate' }
+            examples:
+              minimal:
+                summary: обязательные поля
+                value:
+                  title: Смартфон Samsung A54 128 ГБ
+                  categorySlug: electronics
+                  citySlug: tashkent
+                  price: 2500000
+                  priceNegotiable: false
+                  description: Состояние отличное, полный комплект.
+                  condition: used
+                  contactMethod: telegram
+                  photoIds: [01J8Z9K3P0PHOTO0000000001]
+      responses:
+        '201':
+          description: создано, статус `pending`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Listing' }
+              examples:
+                pending:
+                  $ref: '#/components/examples/ListingPending'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: лимит активных объявлений (`E4-S5`) или конфликт ключа идемпотентности
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                activeLimit:
+                  value:
+                    type: /errors/active-limit
+                    title: Достигнут лимит активных объявлений
+                    status: 409
+                    code: active_limit_reached
+                    detail: Можно иметь не больше 5 активных объявлений. Снимите лишнее в «Моих объявлениях».
+                    instance: /api/v1/listings
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/listings/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ListingId'
+    get:
+      tags: [listings]
+      operationId: getListing
+      summary: Карточка объявления
+      description: |
+        Экран `E2` и deep-link `/listing/<id>` (`E2-B1`). Публичный.
+        Снятое объявление (`archived`) отдаётся со статусом и без контактов — клиент
+        показывает баннер `E2-8`, а не ошибку. `410` только для удалённого модератором.
+        Телефон продавца в ответе отсутствует всегда (`E3-1`,`E3-2`).
+      responses:
+        '200':
+          description: объявление
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Listing' }
+              examples:
+                active:
+                  $ref: '#/components/examples/ListingActive'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '410':
+          description: удалено модератором, восстановлению не подлежит
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    patch:
+      tags: [listings]
+      operationId: updateListing
+      summary: Изменить объявление
+      description: |
+        Редактирование (`E6-3`) — те же поля, что при создании, плюс статус.
+        После изменения объявление снова уходит в проверку (`pending`), кроме правки
+        контактов. Публикует `listing.updated` на всех клиентах.
+      security:
+        - telegramInitData: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ListingUpdate' }
+            examples:
+              priceDrop:
+                summary: снизить цену (объявление вернётся в `pending`)
+                value: { price: 2400000 }
+      responses:
+        '200':
+          description: обновлено
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Listing' }
+              examples:
+                pending:
+                  $ref: '#/components/examples/ListingPending'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: |
+            объявление удалено модератором (`code: gone`) или нарушен порядок статусов
+            (`code: status_conflict`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+    delete:
+      tags: [listings]
+      operationId: archiveListing
+      summary: Снять с публикации
+      description: |
+        Снятие (`E6-4`): `archived` вместо физического удаления. Публикует
+        `listing.archived`. Идемпотентно: повторный вызов возвращает `204`.
+
+        Схема данных (`L5`) разрешает переход в `archived` только из `active` и
+        `rejected`; объявление, которое ещё на проверке, снять нельзя — `409
+        status_conflict` (оно и так не в ленте).
+      security:
+        - telegramInitData: []
+      responses:
+        '204':
+          description: снято (или уже было снято)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: объявление ещё не проверено (`status_conflict`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /api/v1/listings/{id}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ListingId'
+    post:
+      tags: [listings]
+      operationId: restoreListing
+      summary: Вернуть снятое объявление
+      description: |
+        Возврат снятого объявления (`E6-4`): `archived` → `pending`, после проверки
+        оно снова появится в ленте. Только автор. Тело запроса не требуется.
+      security:
+        - telegramInitData: []
+      responses:
+        '200':
+          description: объявление снова на проверке
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Listing' }
+              examples:
+                pending:
+                  $ref: '#/components/examples/ListingPending'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: объявление не снято — возвращать нечего (`status_conflict`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /api/v1/listings/{id}/contact:
+    parameters:
+      - $ref: '#/components/parameters/ListingId'
+    post:
+      tags: [listings]
+      operationId: contactSeller
+      summary: Связаться с продавцом
+      description: |
+        Экран `E3`. Требует `initData`: контакт раскрывается только внутри Telegram
+        (`E3-1`), вне Telegram клиент показывает «Открыть в Telegram» (`E3-2`).
+
+        Режим `chat`: создаётся (или переиспользуется) чат бота с автором, ответ содержит
+        ссылку `tg://` — телефон в DOM не попадает. Режим `phone`: телефон отдаётся
+        **только** текущему пользователю и не кэшируется (`Cache-Control: no-store`).
+        Вызов увеличивает `contactsCount` в статистике объявления (`E6-2`).
+      security:
+        - telegramInitData: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContactRequest' }
+            examples:
+              sameChat:
+                summary: автор выбрал связь через бота
+                value: { mode: telegram }
+      responses:
+        '200':
+          description: способ связи
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContactResponse' }
+              examples:
+                sameChat:
+                  summary: режим telegram — только ссылка на чат, без телефона
+                  value: { mode: telegram, tgUrl: 'https://t.me/board_bot?start=chat_7f3a91', phone: null }
+                phone:
+                  summary: режим phone — телефон видит только запросивший
+                  value: { mode: phone, tgUrl: null, phone: '+998 90 123-45-67' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: |
+            связь недоступна: объявление снято (`listing_archived`, `E2-8`) или ещё не
+            прошло проверку (`listing_not_published`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/media:
+    post:
+      tags: [media]
+      operationId: uploadMedia
+      summary: Загрузить фото
+      description: |
+        Загрузка фото до создания объявления (`E4-S4`): клиент сжимает до ≤ 1600 px по
+        длинной стороне, отправляет сюда и получает `mediaId` для `photoIds`. Отдельный
+        шаг нужен, чтобы провал загрузки не терял заполненную форму (черновик `E4-S1`).
+
+        Ограничения: `image/jpeg|png|webp`, ≤ 8 МБ на файл, ≤ 10 файлов на объявление.
+        `mediaId` живёт 24 часа и удаляется, если объявление не создано.
+        Ответ с `Cache-Control: no-store`; файлы отдаются с хэшем в имени.
+      security:
+        - telegramInitData: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: одно изображение
+      responses:
+        '201':
+          description: файл принят
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Media' }
+              examples:
+                uploaded:
+                  value: { mediaId: 01J8Z9K3P0PHOTO0000000001, url: 'https://cdn.example/l/01J8Z9K3/1-1280.webp', width: 1280, height: 960, bytes: 184320 }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          description: файл больше 8 МБ
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '415':
+          description: неподдерживаемый тип (не jpeg/png/webp)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/categories:
+    get:
+      tags: [catalog]
+      operationId: listCategories
+      summary: Категории
+      description: |
+        Дерево категорий 2 уровня для фильтров (`E7-1`) и шага 1 подачи (`E4`).
+        Публичный; клиент кэширует 5 минут.
+      responses:
+        '200':
+          description: плоский список с `parentId` — дерево строит клиент
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Category' }
+              examples:
+                tree:
+                  value:
+                    items:
+                      - { id: 1, slug: electronics, name: Электроника, parentId: null }
+                      - { id: 2, slug: phones, name: Телефоны, parentId: 1 }
+
+  /api/v1/cities:
+    get:
+      tags: [catalog]
+      operationId: listCities
+      summary: Города
+      description: |
+        Города для фильтра (`E7-1`) и подачи. Публичный, кэшируется 1 час.
+        `slug` стабилен, `name` — отображаемое название на русском (P2).
+      responses:
+        '200':
+          description: города
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/City' }
+              examples:
+                list:
+                  value:
+                    items:
+                      - { id: 1, slug: tashkent, name: Ташкент }
+                      - { id: 2, slug: samarkand, name: Самарканд }
+
+  /api/v1/listings/{id}/views:
+    parameters:
+      - $ref: '#/components/parameters/ListingId'
+    post:
+      tags: [stats]
+      operationId: registerView
+      summary: Отметить просмотр
+      description: |
+        Счётчик просмотров (`E6-2`). Публичный, без тела, `204` всегда — чтобы отсутствие
+        объявления не блокировало открытие карточки. Дедупликация на сервере по
+        `(listingId, viewerKey)` c окном 1 час; `viewerKey` — хэш `initData`-пользователя
+        или анонимный идентификатор клиента, сам ключ не хранится в открытом виде.
+        Не публикует событий: счётчик не обязан приезжать в realtime.
+      responses:
+        '204':
+          description: принято (в том числе если просмотр уже учтён)
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/my/listings:
+    get:
+      tags: [listings]
+      operationId: listMyListings
+      summary: Мои объявления
+      description: |
+        Экран `E6`, в том числе объявления в `pending`/`rejected` с причиной (`E6-1`).
+        Требует `initData`. Сайт без входа этот экран не показывает (`E6-5`) — поэтому
+        эндпоинт без `initData` отдаёт `401`, а не пустой список.
+      security:
+        - telegramInitData: []
+      parameters:
+        - name: status
+          in: query
+          description: фильтр по статусу; без параметра — все, кроме удалённых
+          schema: { $ref: '#/components/schemas/ListingStatus' }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: страница
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ListingPage' }
+              examples:
+                withRejected:
+                  summary: свои объявления, вместе с отклонённым и с причиной (E6-1)
+                  value:
+                    items:
+                      - id: 01J8Z9K3Q7X2M4T6R8V0B1N5C3
+                        title: Смартфон Samsung A54 128 ГБ
+                        price: 2400000
+                        priceNegotiable: false
+                        currency: UZS
+                        condition: used
+                        category: { id: 2, slug: phones, name: Телефоны, parentId: 1 }
+                        city: { id: 1, slug: tashkent, name: Ташкент }
+                        cover: { mediaId: 01J8Z9K3P0PHOTO0000000001, url: 'https://cdn.example/l/01J8Z9K3/1-640.webp', width: 640, height: 480, bytes: 41984 }
+                        photoCount: 2
+                        status: pending
+                        seller: { displayName: Анна }
+                        createdAt: '2026-10-23T09:12:44Z'
+                        updatedAt: '2026-10-23T09:15:10Z'
+                        url: 'https://example.com/listing/01J8Z9K3Q7X2M4T6R8V0B1N5C3'
+                      - id: 01J8Z9K3Q7X2M4T6R8V0B1N5C4
+                        title: Велосипед горный 21 скорость
+                        price: null
+                        priceNegotiable: true
+                        currency: UZS
+                        condition: used
+                        category: { id: 5, slug: sport, name: Спорт, parentId: null }
+                        city: { id: 2, slug: samarkand, name: Самарканд }
+                        cover: null
+                        photoCount: 1
+                        status: rejected
+                        seller: { displayName: Анна }
+                        createdAt: '2026-10-22T18:00:00Z'
+                        updatedAt: '2026-10-22T18:00:00Z'
+                        url: 'https://example.com/listing/01J8Z9K3Q7X2M4T6R8V0B1N5C4'
+                    nextCursor: null
+                    hasMore: false
+                    changedSince: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/events:
+    get:
+      tags: [events]
+      operationId: streamEvents
+      summary: Поток событий (SSE)
+      description: |
+        Realtime-поток (UX-SPEC `R-1`): `text/event-stream`, только сервер → клиент.
+        Публичный — сайту (сценарии A/B) нужен realtime без входа, пользовательских
+        данных в событиях нет.
+
+        **Кадр:** `id: <номер>`, `event: <тип>`, `data: <JSON>`, пустая строка.
+        `id` монотонно растёт; при переподключении клиент присылает его в `Last-Event-ID`
+        и сервер досылает пропущенное (`R-2`).
+
+        **Сердцебиение:** комментарий `: ping` раз в 15 с, чтобы прокси не рвали
+        соединение. Если клиент не может держать SSE — опрос
+        `GET /api/v1/listings?since=<ts>` (`R-3`).
+
+        **Как это проверяется:** запрос виден в Evidence как обычный
+        `network.requests` (`GET /api/v1/events`) и **не** виден в `websocket-shapes` —
+        это не WebSocket. Именно так снимается доказательство в `b6a`/`b7`.
+      parameters:
+        - $ref: '#/components/parameters/CategorySlug'
+        - $ref: '#/components/parameters/CitySlug'
+        - name: Last-Event-ID
+          in: header
+          description: id последнего полученного события; сервер досылает пропущенное
+          schema: { type: string }
+      responses:
+        '200':
+          description: поток; не завершается, пока клиент не отключится
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            X-Accel-Buffering:
+              description: обязательно `no`, иначе nginx буферизует поток
+              schema: { type: string, const: no }
+          content:
+            text/event-stream:
+              schema: { type: string }
+              examples:
+                created:
+                  summary: одобренное объявление — появляется в ленте
+                  value: |
+                    id: 1024
+                    event: listing.created
+                    data: {"id":1024,"type":"listing.created","ts":"2026-10-23T09:12:45.120Z","listing":{"id":"01J8Z9K3Q7X2M4T6R8V0B1N5C3","title":"Смартфон Samsung A54","price":2500000,"currency":"UZS","status":"active"}}
+
+                    : ping
+                updated:
+                  summary: изменение цены
+                  value: |
+                    id: 1025
+                    event: listing.updated
+                    data: {"id":1025,"type":"listing.updated","ts":"2026-10-23T09:13:02.400Z","listing":{"id":"01J8Z9K3Q7X2M4T6R8V0B1N5C3","price":2400000,"currency":"UZS","status":"active"}}
+
+  /api/v1/stats/listings/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ListingId'
+    get:
+      tags: [stats]
+      operationId: getListingStats
+      summary: Счётчики объявления
+      description: |
+        Просмотры и контакты для `E6-2`. Только владелец: чужие счётчики не отдаются.
+      security:
+        - telegramInitData: []
+      responses:
+        '200':
+          description: счётчики
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ListingStats' }
+              examples:
+                stats:
+                  summary: владелец видит свои счётчики
+                  value: { views: 128, contacts: 7 }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'

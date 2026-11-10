@@ -1,0 +1,10 @@
+tables: categories, cities, events, idempotency_keys, listing_photos, listing_views, listings, reports, users
+indexes: events_listing, events_ts, idempotency_ttl, listings_author_open, listings_by_category, listings_by_city, listings_feed, listings_since, listings_title_lower, photos_position, photos_unbound
+triggers:
+  categories_depth_guard_ins
+  categories_depth_guard_upd
+  events_monotonic_guard
+  listings_transition_guard
+  listings_transition_guard_2
+  photos_limit_guard_ins
+  photos_limit_guard_upd

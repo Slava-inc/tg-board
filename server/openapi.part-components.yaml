@@ -1,0 +1,179 @@
+components:
+  securitySchemes:
+    telegramInitData:
+      type: http
+      scheme: bearer
+      description: |
+        `initData` из `Telegram.WebApp.initData` целиком. Сервер проверяет подпись
+        (`HMAC-SHA256` от секрета бота), возраст (`auth_date` не старше 24 ч) и
+        уникальность (`hash` не переиспользуется). Не логируется и не попадает в ответы.
+
+  parameters:
+    ListingId:
+      name: id
+      in: path
+      required: true
+      description: ULID объявления (26 символов, сортируемый по времени)
+      schema: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' }
+    CategorySlug:
+      name: category
+      in: query
+      description: слизняк категории; родитель включает все подкатегории (`E7-1`)
+      schema: { type: string, maxLength: 64 }
+    CitySlug:
+      name: city
+      in: query
+      schema: { type: string, maxLength: 64 }
+    PriceMin:
+      name: min
+      in: query
+      schema: { type: integer, minimum: 0, maximum: 1000000000 }
+    PriceMax:
+      name: max
+      in: query
+      description: если `max < min` — `400`, а не пустая лента (`E1-S4` не должна маскировать ошибку)
+      schema: { type: integer, minimum: 0, maximum: 1000000000 }
+    Condition:
+      name: condition
+      in: query
+      schema: { $ref: '#/components/schemas/ConditionValue' }
+    Query:
+      name: q
+      in: query
+      description: подстрочный поиск по заголовку и описанию, регистронезависимый (`E7-2`)
+      schema: { type: string, maxLength: 100 }
+    Sort:
+      name: sort
+      in: query
+      description: по умолчанию `new` (`E1-B1`)
+      schema: { type: string, enum: [new, price_asc, price_desc], default: new }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+    Cursor:
+      name: cursor
+      in: query
+      description: непрозрачный курсор из `nextCursor`; клиент его не разбирает
+      schema: { type: string, maxLength: 256 }
+    Since:
+      name: since
+      in: query
+      description: |
+        ISO-8601; вернуть только изменённые позже — режим опроса при недоступном SSE (`R-3`).
+      schema: { type: string, format: date-time }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        UUID v4 от клиента; повтор с тем же ключом возвращает тот же результат, а не
+        создаёт дубль (`E4-S3`). Хранится 24 ч.
+      schema: { type: string, format: uuid }
+
+  responses:
+    BadRequest:
+      description: некорректные параметры запроса
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: нет или невалиден `initData`
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            missing:
+              value:
+                type: /errors/unauthorized
+                title: Требуется вход через Telegram
+                status: 401
+                code: init_data_missing
+    Forbidden:
+      description: действие не для этого пользователя или не модератор
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: объект не найден или не виден вызывающему
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationFailed:
+      description: поля не прошли валидацию (`E4`); `errors` — по полю
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            title:
+              value:
+                type: /errors/validation
+                title: Проверьте поля
+                status: 422
+                code: validation_failed
+                errors:
+                  - field: title
+                    code: too_short
+                    message: Заголовок — от 8 до 80 символов
+    TooManyRequests:
+      description: превышен лимит запросов; `Retry-After` в секундах
+      headers:
+        Retry-After:
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  # Примеры вынесены сюда: одна и та же карточка встречается в четырёх ответах
+  # (создание, чтение, правка, решение модератора). Копировать JSON по файлам —
+  # гарантированно получить расхождение: правят один, забывают остальные.
+  examples:
+    ListingActive:
+      summary: активное объявление
+      value:
+        id: 01J8Z9K3Q7X2M4T6R8V0B1N5C3
+        title: Смартфон Samsung A54 128 ГБ
+        price: 2500000
+        priceNegotiable: false
+        currency: UZS
+        condition: used
+        description: |
+          Состояние отличное, полный комплект: коробка, зарядка, чехол.
+          Торг возможен при быстрой сделке.
+        category: { id: 2, slug: phones, name: Телефоны, parentId: 1 }
+        city: { id: 1, slug: tashkent, name: Ташкент }
+        photos:
+          - { mediaId: 01J8Z9K3P0PHOTO0000000001, url: 'https://cdn.example/l/01J8Z9K3/1-1280.webp', width: 1280, height: 960, bytes: 184320 }
+          - { mediaId: 01J8Z9K3P0PHOTO0000000002, url: 'https://cdn.example/l/01J8Z9K3/2-1280.webp', width: 1280, height: 960, bytes: 176128 }
+        cover: { mediaId: 01J8Z9K3P0PHOTO0000000001, url: 'https://cdn.example/l/01J8Z9K3/1-640.webp', width: 640, height: 480, bytes: 41984 }
+        photoCount: 2
+        status: active
+        seller: { displayName: Анна, memberSince: '2025-03-11T08:00:00Z', activeListings: 2 }
+        stats: { views: 128, contacts: 7 }
+        rejectionReason: null
+        createdAt: '2026-10-23T09:12:44Z'
+        updatedAt: '2026-10-23T09:12:45Z'
+        url: 'https://example.com/listing/01J8Z9K3Q7X2M4T6R8V0B1N5C3'
+
+    ListingPending:
+      summary: только что создано — ждёт проверки (N4), в публичной ленте ещё нет
+      value:
+        id: 01J8Z9K3Q7X2M4T6R8V0B1N5C3
+        title: Смартфон Samsung A54 128 ГБ
+        price: 2500000
+        priceNegotiable: false
+        currency: UZS
+        condition: used
+        description: Состояние отличное, полный комплект.
+        category: { id: 2, slug: phones, name: Телефоны, parentId: 1 }
+        city: { id: 1, slug: tashkent, name: Ташкент }
+        photos:
+          - { mediaId: 01J8Z9K3P0PHOTO0000000001, url: 'https://cdn.example/l/01J8Z9K3/1-1280.webp', width: 1280, height: 960, bytes: 184320 }
+        cover: { mediaId: 01J8Z9K3P0PHOTO0000000001, url: 'https://cdn.example/l/01J8Z9K3/1-640.webp', width: 640, height: 480, bytes: 41984 }
+        photoCount: 1
+        status: pending
+        seller: { displayName: Анна, memberSince: '2025-03-11T08:00:00Z', activeListings: 2 }
+        stats: { views: 0, contacts: 0 }
+        rejectionReason: null
+        createdAt: '2026-10-23T09:12:44Z'
+        updatedAt: '2026-10-23T09:12:44Z'
+        url: 'https://example.com/listing/01J8Z9K3Q7X2M4T6R8V0B1N5C3'

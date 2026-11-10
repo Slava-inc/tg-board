@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "command": "where",
+  "elapsedMs": 2318,
+  "rea": {
+    "path": "/root/.npm/_npx/a1722018f28f9df2/node_modules/rea-agents/scripts/rea.mjs",
+    "packageRoot": "/root/.npm/_npx/a1722018f28f9df2/node_modules/rea-agents",
+    "version": "6.7.0",
+    "source": "npx-cache",
+    "responds": true,
+    "firstLine": "rea doctor — Check whether REA is ready"
+  },
+  "node": {
+    "version": "22.22.2",
+    "ok": true
+  },
+  "flags": {
+    "sourceMaps": false,
+    "integrityPolicy": false
+  },
+  "chrome": "/root/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome"
+}

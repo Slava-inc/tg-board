@@ -1,0 +1,58 @@
+openapi: 3.1.0
+
+info:
+  title: Board Core API
+  version: 1.0.0
+  summary: Доска объявлений — единственный источник правды для TMA, сайта и мобильных клиентов.
+  description: |
+    Контракт Board Core (блок `b2` плана `plans/tg-board-implementation.md`).
+
+    **Клиенты:** Telegram Mini App (`b4`), веб-клиент и PWA (`b6`), Site Stub (`b6a`),
+    сайт заказчика (`b10`). Бизнес-логика живёт только здесь — клиенты не дублируют
+    фильтрацию, модерацию и валидацию.
+
+    **Трассировка (критерий `b2`):** каждый операция обязана ссылаться либо на требование
+    `docs/UX-SPEC.md` (экран/состояние), либо на `docs/SITE_REQUIREMENTS.md` (сценарий A/B/C),
+    либо на пункт ТЗ. Таблица — в `server/API-TRACE.md`.
+    Обратной трассировки к `page.json` эталона **пока нет**: блок `b1a` отложен, поэтому формы
+    данных помечены `[выведено]` и уточняются при закрытии `b1a` (правило UX-SPEC §0.1).
+
+    **Realtime:** SSE, `GET /api/v1/events` (UX-SPEC `R-1`). Поток односторонний,
+    переподключение с `Last-Event-ID` (`R-2`), откат на опрос
+    `GET /api/v1/listings?since=<ts>` (`R-3`).
+
+    **Идентификация:** `Authorization: Bearer <initData>` — Telegram `initData` целиком,
+    подпись проверяется на сервере. Только для записи и приватных чтений.
+    Публичные чтения (`listings`, `categories`, `cities`, `stats`) анонимны — иначе
+    сайт (сценарий A/B) не сможет отрисовать ленту.
+
+    **Секреты:** `initData` никогда не попадает в ответы, логи и Evidence
+    (план §6 R1). Телефон продавца отдаётся только владельцу объявления.
+  license:
+    name: Proprietary
+
+servers:
+  - url: https://api.<домен>
+    description: боевой (HTTPS обязателен для TMA)
+  - url: http://127.0.0.1:3000
+    description: локальная разработка и Site Stub (`b6a`)
+
+tags:
+  - name: listings
+    description: объявления — чтение публичное, запись по initData
+  - name: media
+    description: загрузка фото до создания объявления
+  - name: events
+    description: realtime-поток (SSE)
+  - name: catalog
+    description: категории и города для фильтров
+  - name: stats
+    description: счётчики для «Моих объявлений»
+  - name: moderation
+    description: проверка и снятие (очередь модератора)
+  - name: system
+    description: служебное
+
+security: []
+
+

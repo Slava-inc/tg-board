@@ -1,0 +1,63 @@
+{
+  "ok": true,
+  "command": "selftest",
+  "elapsedMs": 193,
+  "checks": [
+    {
+      "id": "rea_found",
+      "status": "pass",
+      "detail": "/root/.npm/_npx/a1722018f28f9df2/node_modules/rea-agents/scripts/rea.mjs"
+    },
+    {
+      "id": "rea_version",
+      "status": "pass",
+      "detail": "found 6.7.0, tested 6.7.0"
+    },
+    {
+      "id": "node_version",
+      "status": "pass",
+      "detail": "node 22.22.2"
+    },
+    {
+      "id": "env_home",
+      "status": "pass",
+      "detail": "/root"
+    },
+    {
+      "id": "flag_locks",
+      "status": "pass",
+      "detail": "{\"sourceMaps\":false,\"integrityPolicy\":false}"
+    },
+    {
+      "id": "locked_flag_refused",
+      "status": "pass",
+      "detail": "--fetch-source-maps rejected"
+    },
+    {
+      "id": "relative_path_refused",
+      "status": "pass",
+      "detail": "relative path rejected"
+    },
+    {
+      "id": "derivation_stable",
+      "status": "pass",
+      "detail": "same input, same bytes"
+    },
+    {
+      "id": "empty_bundle_refused",
+      "status": "pass",
+      "detail": "1 record(s) kept"
+    },
+    {
+      "id": "bundle_unknowns_zero",
+      "status": "pass",
+      "detail": "0 unknown(s) on a minimal record"
+    },
+    {
+      "id": "mcp_response_budget",
+      "status": "pass",
+      "detail": "104857600 bytes (floor 10485760)"
+    }
+  ],
+  "regressions": []
+}

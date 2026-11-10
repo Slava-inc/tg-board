@@ -1,0 +1,338 @@
+  schemas:
+    ListingStatus:
+      type: string
+      enum: [pending, active, rejected, archived]
+      description: |
+        `pending` — на проверке, `active` — в публичной ленте, `rejected` — отклонено
+        с причиной, `archived` — снято автором (`E6-1`).
+
+    ConditionValue:
+      type: string
+      enum: [new, used]
+
+    ContactMethod:
+      type: string
+      enum: [telegram, phone]
+      description: |
+        `telegram` — чат через бота (телефон не собираем вообще);
+        `phone` — телефон обязателен и виден только после явного действия (`E3`).
+
+    Currency:
+      type: string
+      enum: [UZS, USD]
+      description: |
+        Основная — UZS (Узбекистан, `[публичное]`). USD разрешён, потому что в объявлениях
+        о недвижимости и авто его используют; цены **не конвертируются**.
+
+    Category:
+      type: object
+      required: [id, slug, name, parentId]
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        name: { type: string, description: на русском (P2) }
+        parentId: { type: [integer, 'null'], description: 'null — категория верхнего уровня' }
+
+    City:
+      type: object
+      required: [id, slug, name]
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        name: { type: string }
+
+    Photo:
+      type: object
+      required: [url, width, height]
+      properties:
+        url: { type: string, format: uri }
+        width: { type: integer }
+        height: { type: integer }
+      description: |
+        Сервер отдаёт готовые размеры (640 и 1280 по длинной стороне) — клиент не режет
+        фото сам, чтобы лента не «прыгала» (`E1-S2`).
+
+    Seller:
+      type: object
+      required: [displayName]
+      description: |
+        Публичная проекция автора. Ни `telegram_id`, ни телефона здесь нет и не будет
+        (`E3-1`). `displayName` может быть пустым — тогда клиент показывает
+        «Продавец» (пустое имя не должно выглядеть как баг).
+      properties:
+        displayName: { type: string, maxLength: 64 }
+        avatarUrl: { type: [string, 'null'], format: uri }
+        memberSince: { type: [string, 'null'], format: date-time }
+        activeListings: { type: integer, minimum: 0 }
+
+    ListingStats:
+      type: object
+      required: [views, contacts]
+      properties:
+        views: { type: integer, minimum: 0 }
+        contacts: { type: integer, minimum: 0 }
+
+    ListingCreate:
+      type: object
+      additionalProperties: false
+      required: [title, categorySlug, citySlug, priceNegotiable, description, condition, contactMethod, photoIds]
+      description: |
+        Шаг 3 подачи (`E4`). Валидация здесь — контракт, а не дублирование: клиент
+        проверяет то же самое для подсказок, но решение принимает сервер.
+      properties:
+        title:
+          type: string
+          minLength: 8
+          maxLength: 80
+          description: не может состоять только из цифр и знаков
+        categorySlug: { type: string, maxLength: 64 }
+        citySlug: { type: string, maxLength: 64 }
+        price:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 1000000000
+          description: >-
+            `null` допустим только при `priceNegotiable: true`; иначе цена обязательна
+            (иначе «Договорная» и «0» неразличимы — `E1-B6`)
+        priceNegotiable: { type: boolean }
+        currency: { $ref: '#/components/schemas/Currency' }
+        description:
+          type: string
+          minLength: 10
+          maxLength: 2000
+          description: переносы строк сохраняются (`E2-4`)
+        condition: { $ref: '#/components/schemas/ConditionValue' }
+        contactMethod: { $ref: '#/components/schemas/ContactMethod' }
+        phone:
+          type: [string, 'null']
+          pattern: '^\+?[0-9 ()-]{9,20}$'
+          description: 'обязателен при contactMethod=phone; маска страны на клиенте'
+        photoIds:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: { type: string, description: 'id из POST /api/v1/media' }
+
+    ListingUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: |
+        Частичное изменение (`E6-3`). Любая правка контента возвращает объявление в
+        `pending`; правка только контактов — нет.
+      properties:
+        title: { type: string, minLength: 8, maxLength: 80 }
+        categorySlug: { type: string }
+        citySlug: { type: string }
+        price: { type: [integer, 'null'], minimum: 1, maximum: 1000000000 }
+        priceNegotiable: { type: boolean }
+        currency: { $ref: '#/components/schemas/Currency' }
+        description: { type: string, minLength: 10, maxLength: 2000 }
+        condition: { $ref: '#/components/schemas/ConditionValue' }
+        contactMethod: { $ref: '#/components/schemas/ContactMethod' }
+        phone: { type: [string, 'null'] }
+        photoIds: { type: array, minItems: 1, maxItems: 10, items: { type: string } }
+        status: { $ref: '#/components/schemas/ListingStatus' }
+
+    Listing:
+      type: object
+      required: [id, title, price, priceNegotiable, currency, condition, category, city, photos, status, seller, createdAt, updatedAt]
+      description: |
+        Полная карточка (`E2`). `url` — абсолютный адрес для пересылки и для `og`-разметки
+        сайта (S7); его собирает сервер, чтобы клиент не угадывал домен (TMA, сайт и PWA
+        живут на разных хостах, а ссылка должна быть одна).
+      properties:
+        id: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' }
+        title: { type: string }
+        price: { type: [integer, 'null'] }
+        priceNegotiable: { type: boolean }
+        currency: { $ref: '#/components/schemas/Currency' }
+        condition: { $ref: '#/components/schemas/ConditionValue' }
+        description: { type: string }
+        category: { $ref: '#/components/schemas/Category' }
+        city: { $ref: '#/components/schemas/City' }
+        photos:
+          type: array
+          items: { $ref: '#/components/schemas/Photo' }
+        cover:
+          oneOf:
+            - { $ref: '#/components/schemas/Photo' }
+            - { type: 'null' }
+          description: первое фото в размере ленты; `null` — плейсхолдер (`E1-S2`)
+        photoCount: { type: integer, minimum: 1, maximum: 10 }
+        status: { $ref: '#/components/schemas/ListingStatus' }
+        seller: { $ref: '#/components/schemas/Seller' }
+        stats: { $ref: '#/components/schemas/ListingStats' }
+        rejectionReason:
+          type: [string, 'null']
+          description: 'заполнено только при status=rejected и только для автора'
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        url: { type: string, format: uri }
+        isMine:
+          type: boolean
+          description: |
+            запрос сделан автором (`E6-3`): клиент решает, показывать ли «Изменить»
+            и «Снять», и не засчитывать ли просмотр себе (`E6-2`). У анонимного
+            клиента всегда `false`.
+
+    ListingCard:
+      type: object
+      additionalProperties: false
+      required: [id, title, price, priceNegotiable, currency, condition, category, city, photoCount, status, seller, createdAt, updatedAt, url]
+      description: |
+        Элемент ленты (`E1`). Урезанная проекция `Listing`: нет `description`, `photos`
+        и `stats` — карточка показывает одно фото (`cover`), счётчик `photoCount` и
+        «N фото» (`E1-S3`), а полный текст и галерея приходят в `GET /listings/{id}`.
+        Отдельная схема, а не «все поля опциональные»: если лента когда-нибудь начнёт
+        отдавать `description`, это станет видно в контракте, а не в размере ответа.
+      properties:
+        id: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' }
+        title: { type: string }
+        price: { type: [integer, 'null'] }
+        priceNegotiable: { type: boolean }
+        currency: { $ref: '#/components/schemas/Currency' }
+        condition: { $ref: '#/components/schemas/ConditionValue' }
+        category: { $ref: '#/components/schemas/Category' }
+        city: { $ref: '#/components/schemas/City' }
+        cover:
+          oneOf:
+            - { $ref: '#/components/schemas/Photo' }
+            - { type: 'null' }
+          description: первое фото в размере ленты; `null` — плейсхолдер (`E1-S2`)
+        photoCount: { type: integer, minimum: 1, maximum: 10 }
+        status: { $ref: '#/components/schemas/ListingStatus' }
+        seller: { $ref: '#/components/schemas/Seller' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        url: { type: string, format: uri }
+        # `stats` и `isMine` добавляет `GET /my/listings` (`E6-2`); в ленте их нет.
+        stats: { $ref: '#/components/schemas/ListingStats' }
+        isMine:
+          type: boolean
+          description: 'в списке «Моих» всегда `true`; поле есть ради общей схемы'
+
+    ListingPage:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ListingCard' }
+        nextCursor:
+          type: [string, 'null']
+          description: 'null — дальше нет (`hasMore: false`)'
+        hasMore: { type: boolean }
+        changedSince:
+          type: [string, 'null']
+          format: date-time
+          description: |
+            возвращается только при запросе с `since`: следующий `since` для опроса (`R-3`),
+            чтобы клиент не перечитывал одну и ту же пачку
+
+    Media:
+      type: object
+      required: [mediaId, url, width, height, bytes]
+      properties:
+        mediaId: { type: string }
+        url: { type: string, format: uri }
+        width: { type: integer }
+        height: { type: integer }
+        bytes: { type: integer }
+
+    ContactRequest:
+      type: object
+      required: [mode]
+      additionalProperties: false
+      properties:
+        mode: { $ref: '#/components/schemas/ContactMethod' }
+
+    ContactResponse:
+      type: object
+      required: [mode]
+      description: |
+        `tgUrl` вместо телефона в режиме `chat` — телефон не попадает в DOM (`E3-1`).
+        В режиме `phone`: поле `phone` приходит только владельцу запроса, с `no-store`.
+        `phoneDeclared` нужен клиенту, чтобы отличить «номер есть, но его отдадут
+        только по кнопке» от «автор не указал номер» (`E3-4`), не видя сам номер.
+      properties:
+        mode: { $ref: '#/components/schemas/ContactMethod' }
+        tgUrl:
+          type: [string, 'null']
+          description: 'ссылка вида tg://user?id=... или t.me/<bot>?start=chat_<id>'
+        phone:
+          type: [string, 'null']
+          description: 'только режим `phone` и только вызывающему; в ответе без `no-store` не выдаётся'
+        phoneDeclared:
+          type: boolean
+          description: |
+            у объявления заявлен номер — без раскрытия значения (`E3-4`). `false` в
+            режиме `telegram`. Значение номера в этом подмножестве API не отдаётся
+            вовсе (расшифровка — `b5`), поэтому поле и нужно клиенту.
+        note:
+          type: string
+          description: 'пояснение для пользователя, когда номер ещё не раскрывается'
+
+    ModerationDecision:
+      type: object
+      required: [action]
+      additionalProperties: false
+      properties:
+        action: { type: string, enum: [approve, reject] }
+        reason:
+          type: string
+          maxLength: 200
+          description: обязательна при `reject`, показывается автору (`E6-1`)
+
+    Report:
+      type: object
+      required: [listingId, reason]
+      additionalProperties: false
+      properties:
+        listingId: { type: string }
+        reason:
+          type: string
+          enum: [spam, fraud, forbidden, wrong_category, other]
+        comment: { type: string, maxLength: 500 }
+
+    FieldError:
+      type: object
+      required: [field, code, message]
+      properties:
+        field: { type: string }
+        code: { type: string }
+        message: { type: string, description: на русском, для показа пользователю (P2) }
+
+    Problem:
+      type: object
+      required: [title, status, code]
+      description: |
+        Тело ошибки — `application/problem+json` (RFC 9457). `code` стабилен и предназначен
+        для ветвления в клиенте, `title`/`message` — для показа пользователю.
+        Технические детали (стек, SQL) клиенту не отдаются (`S3` UX-SPEC).
+      properties:
+        type: { type: string, description: 'относительный URI вида /errors/<код>' }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string }
+        detail: { type: string }
+        instance: { type: string }
+        errors:
+          type: array
+          items: { $ref: '#/components/schemas/FieldError' }
+
+    Event:
+      type: object
+      required: [id, type, ts]
+      description: |
+        Кадр SSE (UX-SPEC §4.1). `id` — это `id:` строки кадра, он же `Last-Event-ID`.
+        Публичные события не содержат персональных данных: `seller` — уже публичная
+        проекция (`displayName` без `telegram_id`).
+      properties:
+        id: { type: integer, minimum: 1 }
+        type:
+          type: string
+          enum: [listing.created, listing.updated, listing.archived]
+        ts: { type: string, format: date-time }
+        listing: { $ref: '#/components/schemas/Listing' }
+
