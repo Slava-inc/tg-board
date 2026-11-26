@@ -82,7 +82,7 @@ start() {
   fi
   write_env "$url"
   printf 'WEBAPP_URL записан в %s (chmod 600)\n' "$ENV_FILE"
-  printf 'дальше: BOT_TOKEN=... sh tools/tunnel-up.sh bot   (или python3 -m bot.handlers)\n'
+  printf 'дальше: BOT_TOKEN=... python3 -m bot.handlers   (из каталога server/)\n'
 }
 
 stop() {
@@ -119,9 +119,17 @@ check() {
   printf '  туннель → порт %s   → да\n' "$PORT"
 
   # Клиент обязан грузить мост Telegram: без него `window.Telegram` пуст и
-  # мини-апп считает себя веб-версией.
-  curl -sS --max-time 15 "$url/" | grep -q 'telegram-web-app.js' \
+  # мини-апп считает себя веб-версией. Страница скачивается в файл, а не идёт
+  # пайпом в `grep -q`: `grep -q` выходит на первом совпадении и обрывает curl
+  # (SIGPIPE → `curl: (22/23)`, а с `pipefail` — ещё и код 141). Файл ещё и
+  # надёжнее: на `grep -q` по одному большому буферу GNU grep может ответить
+  # «нет совпадения», хотя оно есть.
+  page=$(mktemp)
+  trap 'rm -f "$page"' EXIT INT TERM
+  curl -sS --max-time 15 -o "$page" "$url/" || die "статика /: curl не смог скачать страницу"
+  grep -q 'telegram-web-app.js' "$page" \
     || printf '  ВНИМАНИЕ: в index.html нет telegram-web-app.js\n'
+  rm -f "$page"
   printf '  bridge telegram-web-app.js → есть\n'
 
   # SSE: три секунды потока; ждём `: connected`, иначе прокси буферизует.

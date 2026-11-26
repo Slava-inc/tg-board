@@ -62,8 +62,25 @@ sh tools/tunnel-up.sh start     # ngrok → адрес пишется в .env.lo
 sh tools/tunnel-up.sh check     # должно закончиться "OK: <домен> пригоден"
 python3 server/serve.py         # Board Core + статика на 127.0.0.1:8090
 cd server && python3 -m bot.handlers --setup   # меню и команды бота
-cd server && python3 -m bot.handlers           # long polling
+python3 -m bot.handlers                        # long polling
 ```
+
+`python3 -m bot.handlers` (с `--setup` и без) запускается **из `server/`**:
+только оттуда Python находит пакет `bot`. `serve.py` и бот работают до `Ctrl+C`,
+поэтому удобнее держать их в разных терминалах: `cd server` в одной строке
+влияет на следующую, и повторный `cd server` ответит `No such file or directory`.
+
+Два подводных камня, на которых легко потерять время:
+
+- `OSError: [Errno 98] Address already in use` — порт `8090` уже занят, почти
+  всегда **прошлым** запуском: `ps -eo pid,etime,args | grep serve.py` покажет
+  его и время работы. Новый сервер поверх старого не нужен; перезапускайте
+  (`kill <pid>`, затем `python3 server/serve.py …` с теми же флагами), только
+  если меняли код;
+- `ошибка: не задан BOT_TOKEN` при заполненном `.env.local` — значит, в файле
+  строка `BOT_TOKEN=` без значения. Проверить, что реально читается:
+  `cd server && python3 -c "from core.dotenv import load_env_file as l; print({k: len(v) for k, v in l().items()})"`
+  — пустое значение даст `0`.
 
 `WEBAPP_URL` руками не пишется: адрес ngrok меняется при каждом запуске, и
 вчерашний домен даёт бота, который ведёт в пустоту.
